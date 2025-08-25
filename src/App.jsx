@@ -31,38 +31,35 @@ export default function App() {
   const [active, setActive] = useState("Soil");
   const [tier, setTier] = useState("Tier 1");
   const [data, setData] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const requiresTier = useMemo(() => WITH_TIER.includes(active), [active]);
 
   // Fetch backend data
-    useEffect(() => {
-      if (!active) return;
+  useEffect(() => {
+    if (!active) return;
 
-      // Convert "Tier 1" -> "1"
-      const tierNumber = tier.replace("Tier ", "");
+    const tierNumber = tier.replace("Tier ", "");
+    let url = `https://industrysearch.onrender.com/api/industry?name=${encodeURIComponent(active)}`;
+    if (requiresTier) {
+      url += `&tier=${tierNumber}`;
+    }
 
-      // Build URL depending on active + tier
-      let url = `https://industrysearch.onrender.com/api/industry?name=${encodeURIComponent(active)}`;
-      if (requiresTier) {
-        url += `&tier=${tierNumber}`;
-      }
-
-      console.log("Fetching:", url);
-
-      fetch(url)
-        .then((res) => res.json())
-        .then((json) => {
-          console.log("Backend response:", json);
-          setData(json);
-        })
-        .catch((err) => console.error("Error fetching data:", err));
-    }, [active, tier, requiresTier]);
-
+    fetch(url)
+      .then((res) => res.json())
+      .then((json) => setData(json))
+      .catch((err) => console.error("Error fetching data:", err));
+  }, [active, tier, requiresTier]);
 
   return (
     <div className="app">
       {/* Sidebar */}
-      <aside className="sidebar">
+      <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
+        {/* Close button (only visible on mobile) */}
+        <button className="close-btn" onClick={() => setMenuOpen(false)}>
+          ✕
+        </button>
+
         <h1 className="brand">Pixels Industry Search</h1>
 
         <div className="section">
@@ -71,7 +68,10 @@ export default function App() {
             {WITH_TIER.map((item) => (
               <button
                 key={item}
-                onClick={() => setActive(item)}
+                onClick={() => {
+                  setActive(item);
+                  setMenuOpen(false); // auto-close sidebar on mobile
+                }}
                 className={`nav-btn ${active === item ? "active" : ""}`}
               >
                 {item}
@@ -86,7 +86,10 @@ export default function App() {
             {OTHERS.map((item) => (
               <button
                 key={item}
-                onClick={() => setActive(item)}
+                onClick={() => {
+                  setActive(item);
+                  setMenuOpen(false);
+                }}
                 className={`nav-btn ${active === item ? "active" : ""}`}
               >
                 {item}
@@ -96,9 +99,20 @@ export default function App() {
         </div>
       </aside>
 
+      {/* Overlay (only for mobile when sidebar is open) */}
+      {menuOpen && <div className="overlay" onClick={() => setMenuOpen(false)} />}
+
       {/* Main Panel */}
       <main className="main">
         <div className="main-header">
+          {/* Hamburger (mobile only) */}
+          <button
+            className="hamburger"
+            onClick={() => setMenuOpen((prev) => !prev)}
+          >
+            ☰
+          </button>
+
           <div className="title">{active}</div>
           {requiresTier && (
             <label className="tier-select">
@@ -115,7 +129,6 @@ export default function App() {
 
         {/* Data Rows */}
         <div className="panel" style={{ width: "100%" }}>
-          {/* Header */}
           <div className="row header">
             <div>Land Name</div>
             <div>Land Type</div>
@@ -124,7 +137,6 @@ export default function App() {
             <div>Waiting</div>
           </div>
 
-          {/* Data */}
           {data.length > 0 ? (
             data.map((row, i) => (
               <div key={i} className="row">
@@ -136,17 +148,15 @@ export default function App() {
               </div>
             ))
           ) : (
-            <div className="row" style={{ textAlign: "center", gridColumn: "1 / -1" }}>
+            <div
+              className="row"
+              style={{ textAlign: "center", gridColumn: "1 / -1" }}
+            >
               No data found
             </div>
           )}
         </div>
       </main>
-
-          
     </div>
-    
   );
-
-  
 }
